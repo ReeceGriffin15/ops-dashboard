@@ -29,7 +29,9 @@ public class DeliveryController {
     @GetMapping("/api/deliveries/late")
     public List<LateDelivery> late(@RequestParam(required = false) String from,
                                    @RequestParam(required = false) String to,
-                                   @RequestParam(required = false, defaultValue = "" + DEFAULT_LIMIT) int limit) {
-        return repository.lateDeliveries(DateRange.resolve(from, to, clock), limit);
+                                   @RequestParam(required = false) String limit) {
+        int[] parsedLimit = new int[1];
+        DateRange range = DateRange.resolve(from, to, limit, clock, parsedLimit);
+        return repository.lateDeliveries(range, parsedLimit[0]);
     }
 }
