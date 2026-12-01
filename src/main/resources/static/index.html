@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Marlowe &amp; Finch Operations</title>
   <link rel="stylesheet" href="style.css">
+  <!-- In <head>, not deferred: app.js sets the saved theme before the body paints (TODO-231). -->
+  <script src="app.js"></script>
 </head>
 <body>
   <div class="app">
@@ -83,7 +85,5 @@
       </section>
     </main>
   </div>
-
-  <script src="app.js"></script>
 </body>
 </html>

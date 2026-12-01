@@ -122,6 +122,35 @@
     }
   }
 
+  function readStoredTheme(storage) {
+    try {
+      return storage ? storage.getItem(THEME_KEY) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveTheme(storage, theme) {
+    try {
+      if (storage) {
+        storage.setItem(THEME_KEY, theme);
+      }
+    } catch (e) {
+      // Storage blocked: the theme still applies for this page, it just won't survive a refresh.
+    }
+  }
+
+  /**
+   * Put the stored theme on <html>. Needs nothing but document.documentElement, so the
+   * browser calls it as soon as app.js runs in <head>, before the body is painted: a user
+   * who picked light never sees the dark default flash first. Returns the theme applied.
+   */
+  function applyStoredTheme(document, storage) {
+    var theme = resolveTheme(readStoredTheme(storage === undefined ? defaultStorage() : storage));
+    document.documentElement.setAttribute('data-theme', theme);
+    return theme;
+  }
+
   // ---------- App ----------
 
   function initApp(document, fetchImpl, storage) {
@@ -164,24 +193,6 @@
 
     // ---------- Theme (TODO-231) ----------
 
-    function readStoredTheme() {
-      try {
-        return themeStore ? themeStore.getItem(THEME_KEY) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function saveTheme(theme) {
-      try {
-        if (themeStore) {
-          themeStore.setItem(THEME_KEY, theme);
-        }
-      } catch (e) {
-        // Storage blocked: the theme still applies for this page, it just won't survive a refresh.
-      }
-    }
-
     /** Colours live in style.css; JS only sets the attribute and the button label. */
     function applyTheme(theme) {
       state.theme = theme;
@@ -192,10 +203,10 @@
     function toggleTheme() {
       var theme = nextTheme(state.theme);
       applyTheme(theme);
-      saveTheme(theme);
+      saveTheme(themeStore, theme);
     }
 
-    applyTheme(resolveTheme(readStoredTheme()));
+    applyTheme(resolveTheme(readStoredTheme(themeStore)));
     els.themeToggle.addEventListener('click', toggleTheme);
 
     function svgEl(name, attrs, text) {
@@ -434,13 +445,16 @@
     applyPreset: applyPreset,
     daysUntil: daysUntil,
     resolveTheme: resolveTheme,
-    nextTheme: nextTheme
+    nextTheme: nextTheme,
+    applyStoredTheme: applyStoredTheme
   };
 
   if (typeof module !== 'undefined') {
     module.exports = exported;
   } else if (root.document) {
     root.OpsDashboard = exported;
+    // app.js is loaded in <head>: set the theme now, before the body exists, then wait for the DOM.
+    applyStoredTheme(root.document);
     root.document.addEventListener('DOMContentLoaded', function () {
       root.OpsDashboard.app = initApp(root.document, root.fetch.bind(root));
     });

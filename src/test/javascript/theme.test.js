@@ -160,6 +160,33 @@ describe('AC-4: dark by default, OS setting ignored', () => {
   });
 });
 
+describe('no flash of the wrong theme on load', () => {
+  const html = fs.readFileSync(path.join(path.dirname(APP_PATH), 'index.html'), 'utf8');
+
+  test('app.js loads in <head> as a blocking script, before the body is painted', () => {
+    const head = html.match(/<head>([\s\S]*)<\/head>/)[1];
+    const body = html.match(/<body>([\s\S]*)<\/body>/)[1];
+    expect(head).toMatch(/<script src="app\.js"><\/script>/);
+    expect(head).not.toMatch(/<script[^>]*\b(defer|async)\b/);
+    expect(body).not.toMatch(/<script/);
+  });
+
+  test('applyStoredTheme sets the stored theme on <html> without the rest of the page', () => {
+    const { applyStoredTheme } = require(APP_PATH);
+    document.documentElement.removeAttribute('data-theme');
+    window.localStorage.setItem(STORAGE_KEY, 'light');
+    expect(applyStoredTheme(document)).toBe('light');
+    expect(theme(document)).toBe('light');
+  });
+
+  test('applyStoredTheme falls back to dark when storage throws', () => {
+    const { applyStoredTheme } = require(APP_PATH);
+    const broken = { getItem() { throw new Error('blocked'); } };
+    expect(applyStoredTheme(document, broken)).toBe('dark');
+    expect(theme(document)).toBe('dark');
+  });
+});
+
 describe('robustness', () => {
   test('the toggle still works when storage throws', async () => {
     const broken = {
