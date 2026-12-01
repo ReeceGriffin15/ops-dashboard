@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Marlowe &amp; Finch Operations</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234a2c19'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23ffffff'%3EM%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <!-- In <head>, not deferred: app.js sets the saved theme before the body paints (TODO-231). -->
+  <script src="app.js"></script>
 </head>
 <body>
   <div class="app">
@@ -24,6 +27,8 @@
           <button id="preset-90" class="preset" type="button">90 days</button>
         </div>
       </form>
+
+      <button id="theme-toggle" class="theme-toggle" type="button">Light theme</button>
     </header>
 
     <main>
@@ -81,7 +86,5 @@
       </section>
     </main>
   </div>
-
-  <script src="app.js"></script>
 </body>
 </html>

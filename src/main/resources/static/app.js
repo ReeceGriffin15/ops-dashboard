@@ -13,6 +13,8 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'ops-dashboard-theme';
+  var THEME_LABELS = { light: 'Light theme', dark: 'Dark theme' };
 
   // ---------- API client ----------
 
@@ -102,13 +104,62 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  /** A stored theme value -> the theme to show. Only "light" is light; anything else is dark (TODO-231 AC-4). */
+  function resolveTheme(stored) {
+    return stored === 'light' ? 'light' : 'dark';
+  }
+
+  function nextTheme(theme) {
+    return theme === 'light' ? 'dark' : 'light';
+  }
+
+  /** The browser's localStorage, or null where it is missing or blocked. */
+  function defaultStorage() {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function readStoredTheme(storage) {
+    try {
+      return storage ? storage.getItem(THEME_KEY) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveTheme(storage, theme) {
+    try {
+      if (storage) {
+        storage.setItem(THEME_KEY, theme);
+      }
+    } catch (e) {
+      // Storage blocked: the theme still applies for this page, it just won't survive a refresh.
+    }
+  }
+
+  /**
+   * Put the stored theme on <html>. Needs nothing but document.documentElement, so the
+   * browser calls it as soon as app.js runs in <head>, before the body is painted: a user
+   * who picked light never sees the dark default flash first. Returns the theme applied.
+   */
+  function applyStoredTheme(document, storage) {
+    var theme = resolveTheme(readStoredTheme(storage === undefined ? defaultStorage() : storage));
+    document.documentElement.setAttribute('data-theme', theme);
+    return theme;
+  }
+
   // ---------- App ----------
 
-  function initApp(document, fetchImpl) {
+  function initApp(document, fetchImpl, storage) {
     var api = createApi(fetchImpl);
+    var themeStore = storage || defaultStorage();
 
     var els = {
       status: document.getElementById('status-line'),
+      themeToggle: document.getElementById('theme-toggle'),
       form: document.getElementById('range-form'),
       from: document.getElementById('range-from'),
       to: document.getElementById('range-to'),
@@ -127,6 +178,7 @@
 
     var state = {
       today: null,
+      theme: null,
       from: null,
       to: null,
       preset: DEFAULT_PRESET_DAYS,
@@ -138,6 +190,24 @@
       error: null,
       vendorsError: null
     };
+
+    // ---------- Theme (TODO-231) ----------
+
+    /** Colours live in style.css; JS only sets the attribute and the button label. */
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      els.themeToggle.textContent = THEME_LABELS[nextTheme(theme)];
+    }
+
+    function toggleTheme() {
+      var theme = nextTheme(state.theme);
+      applyTheme(theme);
+      saveTheme(themeStore, theme);
+    }
+
+    applyTheme(resolveTheme(readStoredTheme(themeStore)));
+    els.themeToggle.addEventListener('click', toggleTheme);
 
     function svgEl(name, attrs, text) {
       var el = document.createElementNS(SVG_NS, name);
@@ -359,6 +429,7 @@
       state: state,
       load: load,
       selectPreset: selectPreset,
+      toggleTheme: toggleTheme,
       api: api
     };
   }
@@ -372,13 +443,18 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    resolveTheme: resolveTheme,
+    nextTheme: nextTheme,
+    applyStoredTheme: applyStoredTheme
   };
 
   if (typeof module !== 'undefined') {
     module.exports = exported;
   } else if (root.document) {
     root.OpsDashboard = exported;
+    // app.js is loaded in <head>: set the theme now, before the body exists, then wait for the DOM.
+    applyStoredTheme(root.document);
     root.document.addEventListener('DOMContentLoaded', function () {
       root.OpsDashboard.app = initApp(root.document, root.fetch.bind(root));
     });

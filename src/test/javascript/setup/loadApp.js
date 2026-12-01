@@ -26,6 +26,7 @@ const REGISTERED_IDS = [
   'preset-7',
   'preset-30',
   'preset-90',
+  'theme-toggle',
   'status-line',
   'kpis',
   'kpi-on-time',
@@ -157,11 +158,14 @@ function createFakeApi(overrides) {
 /**
  * Load the page and start the app against a fake API. `overrides` replaces any of the
  * fixtures by name (health, kpis, onTime, late, ticketsByCategory, vendors, failing).
+ * `storage` replaces the localStorage the app reads the theme from (default: jsdom's).
  * Returns { app, api, document, module } once the initial load has finished.
  */
 async function loadApp(overrides) {
   const html = readIndexHtml();
   const bodyMatch = html.match(/<body>([\s\S]*)<\/body>/);
+  // Each load is a fresh page: drop the theme a previous load put on <html>.
+  document.documentElement.removeAttribute('data-theme');
   document.body.innerHTML = bodyMatch[1].replace(/<script[^>]*><\/script>/g, '');
 
   const api = createFakeApi(overrides);
@@ -169,7 +173,8 @@ async function loadApp(overrides) {
 
   jest.resetModules();
   const mod = require(APP_PATH);
-  const app = mod.initApp(document, api.fetchImpl);
+  const storage = overrides && overrides.storage;
+  const app = mod.initApp(document, api.fetchImpl, storage);
   await app.ready;
   return { app, api, document, module: mod };
 }
