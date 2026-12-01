@@ -13,6 +13,8 @@
   var DEFAULT_PRESET_DAYS = 30;
   var LATE_LIMIT = 20;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var THEME_KEY = 'ops-dashboard-theme';
+  var THEME_LABELS = { light: 'Light theme', dark: 'Dark theme' };
 
   // ---------- API client ----------
 
@@ -102,13 +104,33 @@
     return Math.round((parseIso(iso) - parseIso(today)) / 86400000);
   }
 
+  /** A stored theme value -> the theme to show. Only "light" is light; anything else is dark (TODO-231 AC-4). */
+  function resolveTheme(stored) {
+    return stored === 'light' ? 'light' : 'dark';
+  }
+
+  function nextTheme(theme) {
+    return theme === 'light' ? 'dark' : 'light';
+  }
+
+  /** The browser's localStorage, or null where it is missing or blocked. */
+  function defaultStorage() {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   // ---------- App ----------
 
-  function initApp(document, fetchImpl) {
+  function initApp(document, fetchImpl, storage) {
     var api = createApi(fetchImpl);
+    var themeStore = storage || defaultStorage();
 
     var els = {
       status: document.getElementById('status-line'),
+      themeToggle: document.getElementById('theme-toggle'),
       form: document.getElementById('range-form'),
       from: document.getElementById('range-from'),
       to: document.getElementById('range-to'),
@@ -127,6 +149,7 @@
 
     var state = {
       today: null,
+      theme: null,
       from: null,
       to: null,
       preset: DEFAULT_PRESET_DAYS,
@@ -138,6 +161,42 @@
       error: null,
       vendorsError: null
     };
+
+    // ---------- Theme (TODO-231) ----------
+
+    function readStoredTheme() {
+      try {
+        return themeStore ? themeStore.getItem(THEME_KEY) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveTheme(theme) {
+      try {
+        if (themeStore) {
+          themeStore.setItem(THEME_KEY, theme);
+        }
+      } catch (e) {
+        // Storage blocked: the theme still applies for this page, it just won't survive a refresh.
+      }
+    }
+
+    /** Colours live in style.css; JS only sets the attribute and the button label. */
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      els.themeToggle.textContent = THEME_LABELS[nextTheme(theme)];
+    }
+
+    function toggleTheme() {
+      var theme = nextTheme(state.theme);
+      applyTheme(theme);
+      saveTheme(theme);
+    }
+
+    applyTheme(resolveTheme(readStoredTheme()));
+    els.themeToggle.addEventListener('click', toggleTheme);
 
     function svgEl(name, attrs, text) {
       var el = document.createElementNS(SVG_NS, name);
@@ -359,6 +418,7 @@
       state: state,
       load: load,
       selectPreset: selectPreset,
+      toggleTheme: toggleTheme,
       api: api
     };
   }
@@ -372,7 +432,9 @@
     formatMoney: formatMoney,
     barWidths: barWidths,
     applyPreset: applyPreset,
-    daysUntil: daysUntil
+    daysUntil: daysUntil,
+    resolveTheme: resolveTheme,
+    nextTheme: nextTheme
   };
 
   if (typeof module !== 'undefined') {
