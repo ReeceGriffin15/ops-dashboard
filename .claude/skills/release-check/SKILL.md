@@ -26,7 +26,7 @@ Invoke it with `/release-check`. The template it came from is
 
 ## Constraints
 
-- Baseline: **Java 25**, **Jest 48** (the count after TODO-231).
+- Baseline: **Java 25**, **Jest 67** (the count after TODO-231 and the theme flash fix).
 - A count BELOW the baseline is a **FAIL**, even if every test that ran passed.
   Fewer tests means something was deleted or skipped; find out what before
   reporting.
@@ -41,7 +41,7 @@ Invoke it with `/release-check`. The template it came from is
 ```
 Release check
   Java:  <n> run, <f> failures, <e> errors   (baseline 25)  PASS|FAIL
-  Jest:  <n> passed, <t> total               (baseline 48)  PASS|FAIL
+  Jest:  <n> passed, <t> total               (baseline 67)  PASS|FAIL
   Verdict: READY | NOT READY
   Notes: <one line per problem, or "none">
 ```
